@@ -4,7 +4,6 @@ from datetime import datetime
 from pathlib import Path
 from pathvalidate import sanitize_filepath
 from tkinter import Tk, filedialog
-from argparse import ArgumentParser
 from showinfm.showinfm import show_in_file_manager
 import traceback
 
@@ -20,13 +19,6 @@ COLUMN_HEADERS = [
 class SchoolData:
     master_dataframe: DataFrame
     orders_dataframe: DataFrame
-
-
-def parse_args():
-    parser = ArgumentParser()
-    parser.add_argument('-v', '--verbose', action='store_true',
-                        help='Enable verbose output')
-    return parser.parse_args()
 
 
 def get_file_paths() -> tuple[str, str]:
@@ -110,10 +102,7 @@ def get_duplicate_orders(orders_dataframe: DataFrame) -> DataFrame:
     return orders_dataframe[orders_dataframe.duplicated(subset=["Merge Key"], keep=False)]
 
 
-def output_as_csv(merged_dataframe: DataFrame, unmatched_orders: DataFrame, matched_orders: DataFrame, duplicate_orders: DataFrame, verbose: bool, original_master_filename: str):
-    if not verbose:
-        merged_dataframe.drop(["Merge Key"], axis=1, inplace=True)
-
+def output_as_csv(merged_dataframe: DataFrame, unmatched_orders: DataFrame, matched_orders: DataFrame, duplicate_orders: DataFrame, original_master_filename: str):
     print(merged_dataframe.head())
     print(unmatched_orders.head())
     print(matched_orders.head())
@@ -127,13 +116,13 @@ def output_as_csv(merged_dataframe: DataFrame, unmatched_orders: DataFrame, matc
     SANITIZED_OUTPUT_FOLDER.mkdir(parents=True, exist_ok=True)
 
     merged_dataframe.to_csv(SANITIZED_OUTPUT_FOLDER / "OUTPUT.csv",
-                            index=False, header=verbose)
+                            index=False)
     unmatched_orders.to_csv(SANITIZED_OUTPUT_FOLDER / "UNMATCHED_ORDERS.csv",
-                            index=False, header=verbose)
+                            index=False)
     matched_orders.to_csv(SANITIZED_OUTPUT_FOLDER / "MATCHED_ORDERS.csv",
-                          index=False, header=verbose)
+                          index=False, )
     duplicate_orders.to_csv(SANITIZED_OUTPUT_FOLDER / "DUPLICATE_ORDERS.csv",
-                            index=False, header=verbose)
+                            index=False)
 
     show_in_file_manager(SANITIZED_OUTPUT_FOLDER)
 
@@ -162,7 +151,7 @@ def main():
 
         # .stem returns file name without folders and extension
         output_as_csv(merged_dataframe, unmatched_orders,
-                      matched_orders, duplicate_orders, parse_args().verbose, Path(master_file_path).stem)
+                      matched_orders, duplicate_orders, Path(master_file_path).stem)
 
     except Exception:
         print("An error occurred:")
