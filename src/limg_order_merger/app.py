@@ -68,6 +68,7 @@ def add_merge_key_column(df: DataFrame):
 def merge_school_data(school_data: SchoolData) -> DataFrame:
     # jezrael's Merge Solution: https://stackoverflow.com/a/78665521/25681924
     # TODO: Reduce duplication
+    # TODO: Take Notes3 from master
     COLS_TO_TAKE_FROM_MASTER = [
         "First Name", "Last Name", "Student ID", "Notes1", "Class", "School",
         "Row", "Pos", "Main Image", "Env Image", "2nd Image", "3rd Image", "4th Image", "5th Image", "6th Image", "Notes2",
@@ -78,12 +79,16 @@ def merge_school_data(school_data: SchoolData) -> DataFrame:
     ]
 
     mdf = school_data.master_dataframe
-    odf = school_data.orders_dataframe
+
+    # Group duplicate orders (orders with the same "Merge Key") and sum items ordered
+    odf_sum = school_data.orders_dataframe \
+        .groupby("Merge Key", as_index=False)[COLS_TO_TAKE_FROM_ORDERS] \
+        .sum(min_count=1)
 
     merged_dataframe = merge(
         mdf.loc[:, COLS_TO_TAKE_FROM_MASTER],
-        odf.loc[:, COLS_TO_TAKE_FROM_ORDERS],
-        how="left", left_on=mdf["Merge Key"], right_on=odf["Merge Key"])
+        odf_sum.loc[:, COLS_TO_TAKE_FROM_ORDERS],
+        how="left", left_on=mdf["Merge Key"], right_on=odf_sum["Merge Key"])
 
     merged_dataframe.rename(columns={"key_0": "Merge Key"}, inplace=True)
     return merged_dataframe
