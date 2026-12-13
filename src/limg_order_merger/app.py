@@ -120,7 +120,7 @@ def output_as_csv(merged_dataframe: DataFrame, unmatched_orders: DataFrame, matc
     unmatched_orders.to_csv(SANITIZED_OUTPUT_FOLDER / "UNMATCHED_ORDERS.csv",
                             index=False)
     matched_orders.to_csv(SANITIZED_OUTPUT_FOLDER / "MATCHED_ORDERS.csv",
-                          index=False, )
+                          index=False)
     duplicate_orders.to_csv(SANITIZED_OUTPUT_FOLDER / "DUPLICATE_ORDERS.csv",
                             index=False)
 
@@ -145,7 +145,7 @@ def main():
 
         unmatched_orders = get_unmatched_orders(
             school_data.orders_dataframe, merged_dataframe)
-        matched_orders = get_unmatched_orders(
+        matched_orders = get_matched_orders(
             school_data.orders_dataframe, merged_dataframe)
         duplicate_orders = get_duplicate_orders(school_data.orders_dataframe)
 
