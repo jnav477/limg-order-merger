@@ -1,7 +1,7 @@
 [project]
 name = "limg_order_merger"
 version = "0.1.0"
-description = "Merges data from orders CSV file into master CSV file. Identifies"
+description = "Merges data from orders CSV file into master CSV file."
 readme = "README.md"
 authors = [
     { name = "jnav477", email = "jnav.exe@gmail.com" }

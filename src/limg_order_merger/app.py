@@ -119,7 +119,7 @@ def output_as_csv(merged_dataframe: DataFrame, unmatched_orders: DataFrame, matc
     print(matched_orders.head())
     print(duplicate_orders.head())
 
-    OUTPUT_FOLDER = Path(__file__).parent.resolve() \
+    OUTPUT_FOLDER = Path.cwd() \
         / "output" \
         / f"{datetime.now().strftime(f"%Y.%m.%d-%H.%M.%S")}_{original_master_filename}"
 

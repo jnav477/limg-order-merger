@@ -10,4 +10,4 @@ wheels/
 .venv
 
 # Testing output files
-src/limg_order_merger/output/
+output/
