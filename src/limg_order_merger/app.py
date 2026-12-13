@@ -62,7 +62,7 @@ def drop_blank_columns(school_data: SchoolData):
 
 
 def add_merge_key_column(df: DataFrame):
-    # mergeKey for a given row is:
+    # Merge Key for a given row is:
     # - First name + Last name + Class
     # - All lowercase
     # - Remove all spaces and non-alphabet characters
@@ -70,7 +70,7 @@ def add_merge_key_column(df: DataFrame):
         .str.replace('[^a-zA-Z]', '', regex=True) \
         .str.lower()
 
-    df.insert(loc=0, column="mergeKey", value=merge_keys)
+    df.insert(loc=0, column="Merge Key", value=merge_keys)
 
 
 def merge_school_data(school_data: SchoolData) -> DataFrame:
@@ -91,28 +91,28 @@ def merge_school_data(school_data: SchoolData) -> DataFrame:
     merged_dataframe = merge(
         mdf.loc[:, COLS_TO_TAKE_FROM_MASTER],
         odf.loc[:, COLS_TO_TAKE_FROM_ORDERS],
-        how="left", left_on=mdf["mergeKey"], right_on=odf["mergeKey"])
+        how="left", left_on=mdf["Merge Key"], right_on=odf["Merge Key"])
 
-    merged_dataframe.rename(columns={"key_0": "mergeKey"}, inplace=True)
+    merged_dataframe.rename(columns={"key_0": "Merge Key"}, inplace=True)
     return merged_dataframe
 
 
 def get_unmatched_orders(orders_dataframe: DataFrame, merged_dataframe: DataFrame) -> DataFrame:
     # Note: You lose the order of the original dataframe (-jpp: https://stackoverflow.com/questions/50158152/subtracting-columns-based-on-key-column-in-pandas-dataframe)
-    return orders_dataframe[~orders_dataframe["mergeKey"].isin(merged_dataframe["mergeKey"])]
+    return orders_dataframe[~orders_dataframe["Merge Key"].isin(merged_dataframe["Merge Key"])]
 
 
 def get_matched_orders(orders_dataframe: DataFrame, merged_dataframe: DataFrame) -> DataFrame:
-    return orders_dataframe[orders_dataframe["mergeKey"].isin(merged_dataframe["mergeKey"])]
+    return orders_dataframe[orders_dataframe["Merge Key"].isin(merged_dataframe["Merge Key"])]
 
 
 def get_duplicate_orders(orders_dataframe: DataFrame) -> DataFrame:
-    return orders_dataframe[orders_dataframe.duplicated(subset=["mergeKey"], keep=False)]
+    return orders_dataframe[orders_dataframe.duplicated(subset=["Merge Key"], keep=False)]
 
 
 def output_as_csv(merged_dataframe: DataFrame, unmatched_orders: DataFrame, matched_orders: DataFrame, duplicate_orders: DataFrame, verbose: bool, original_master_filename: str):
     if not verbose:
-        merged_dataframe.drop(["mergeKey"], axis=1, inplace=True)
+        merged_dataframe.drop(["Merge Key"], axis=1, inplace=True)
 
     print(merged_dataframe.head())
     print(unmatched_orders.head())
