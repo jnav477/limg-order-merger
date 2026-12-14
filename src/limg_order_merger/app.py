@@ -33,7 +33,7 @@ def get_file_paths() -> tuple[str, str]:
     orders_file_path: str = filedialog.askopenfilename(
         filetypes=[('CSV files', '.csv')], title='Select ORDERS csv file')
     if not orders_file_path:
-        raise ValueError("No master file was selected.")
+        raise ValueError("No orders file was selected.")
 
     return master_file_path, orders_file_path
 
