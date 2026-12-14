@@ -11,10 +11,12 @@ dependencies = [
     "pandas>=3.1.2",
     "pathvalidate>=3.3.1",
     "show-in-file-manager>=1.1.8",
+    "xlsxwriter>=3.3.6",
 ]
 
 [project.scripts]
 limg_order_merger = "limg_order_merger.app:main"
+find_empty_columns = "limg_order_merger.find_empty_columns:main"
 
 [build-system]
 requires = ["uv_build>=0.13.15,<0.14.0"]
@@ -22,5 +24,6 @@ build-backend = "uv_build"
 
 [dependency-groups]
 dev = [
+    "pandas-stubs>=3.1.2.261202",
     "pyinstaller>=6.22.3",
 ]

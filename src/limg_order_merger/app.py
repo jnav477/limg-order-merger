@@ -33,7 +33,7 @@ def get_file_paths() -> tuple[str, str]:
     orders_file_path: str = filedialog.askopenfilename(
         filetypes=[('CSV files', '.csv')], title='Select ORDERS csv file')
     if not orders_file_path:
-        raise ValueError("No master file was selected.")
+        raise ValueError("No orders file was selected.")
 
     return master_file_path, orders_file_path
 
@@ -120,14 +120,10 @@ def output_as_csv(merged_dataframe: DataFrame, unmatched_orders: DataFrame, matc
     SANITIZED_OUTPUT_FOLDER = sanitize_filepath(OUTPUT_FOLDER)
     SANITIZED_OUTPUT_FOLDER.mkdir(parents=True, exist_ok=True)
 
-    merged_dataframe.to_csv(SANITIZED_OUTPUT_FOLDER / "OUTPUT.csv",
-                            index=False)
-    unmatched_orders.to_csv(SANITIZED_OUTPUT_FOLDER / "UNMATCHED_ORDERS.csv",
-                            index=False)
-    matched_orders.to_csv(SANITIZED_OUTPUT_FOLDER / "MATCHED_ORDERS.csv",
-                          index=False)
-    duplicate_orders.to_csv(SANITIZED_OUTPUT_FOLDER / "DUPLICATE_ORDERS.csv",
-                            index=False)
+    merged_dataframe.to_csv(SANITIZED_OUTPUT_FOLDER / "OUTPUT.csv", index=False)
+    unmatched_orders.to_csv(SANITIZED_OUTPUT_FOLDER / "UNMATCHED_ORDERS.csv", index=False)
+    matched_orders.to_csv(SANITIZED_OUTPUT_FOLDER / "MATCHED_ORDERS.csv", index=False)
+    duplicate_orders.to_csv(SANITIZED_OUTPUT_FOLDER / "DUPLICATE_ORDERS.csv", index=False)
 
     show_in_file_manager(SANITIZED_OUTPUT_FOLDER)
 
@@ -135,8 +131,7 @@ def output_as_csv(merged_dataframe: DataFrame, unmatched_orders: DataFrame, matc
 def main():
     try:
         master_file_path, orders_file_path = get_file_paths()
-        school_data = create_dataframes_from_csvs(
-            master_file_path, orders_file_path)
+        school_data = create_dataframes_from_csvs(master_file_path, orders_file_path)
 
         drop_blank_columns(school_data)
 
@@ -148,15 +143,13 @@ def main():
 
         merged_dataframe = merge_school_data(school_data)
 
-        unmatched_orders = get_unmatched_orders(
-            school_data.orders_dataframe, merged_dataframe)
-        matched_orders = get_matched_orders(
-            school_data.orders_dataframe, merged_dataframe)
+        unmatched_orders = get_unmatched_orders(school_data.orders_dataframe, merged_dataframe)
+        matched_orders = get_matched_orders(school_data.orders_dataframe, merged_dataframe)
         duplicate_orders = get_duplicate_orders(school_data.orders_dataframe)
 
         # .stem returns file name without folders and extension
-        output_as_csv(merged_dataframe, unmatched_orders,
-                      matched_orders, duplicate_orders, Path(master_file_path).stem)
+        output_as_csv(merged_dataframe, unmatched_orders, matched_orders, duplicate_orders,
+                      Path(master_file_path).stem)
 
     except Exception:
         print("An error occurred:")
