@@ -1,4 +1,5 @@
 from dataclasses import dataclass
+from .xl_name_to_col import xl_name_to_col
 from pandas import DataFrame, read_csv, merge
 from datetime import datetime
 from pathlib import Path
@@ -9,16 +10,10 @@ import traceback
 
 
 COLUMN_HEADERS = [
-    "First Name", "Last Name", "Student ID", "Notes1", "Class", "School", "_G", "_H",
-    "Row", "Pos", "Main Image", "Env Image", "2nd Image", "3rd Image", "4th Image", "5th Image", "6th Image", "Notes2", "_S", "_T",
+    "First Name", "Last Name", "Student ID", "Notes1", "Class", "School",
+    "Row", "Pos", "Main Image", "Env Image", "2nd Image", "3rd Image", "4th Image", "5th Image", "6th Image", "Notes2",
     "No Order PP", "CP", "CP+Act", "CP+Book Pack", "Group Photo", "PP/Sib PP", "25x20", "Cal", "Sib CP", "FMag", "Mini Cal", "Keyring", "Staff Pack", "Notes3"
 ]
-
-
-@dataclass
-class SchoolData:
-    master_dataframe: DataFrame
-    orders_dataframe: DataFrame
 
 
 def get_file_paths() -> tuple[str, str]:
@@ -38,19 +33,28 @@ def get_file_paths() -> tuple[str, str]:
     return master_file_path, orders_file_path
 
 
-def create_dataframes_from_csvs(master_file_path: str, orders_file_path: str) -> SchoolData:
-    # Orders file has extra columns so `usecols` is used to only load columns that are in `COLUMN_HEADERS`
-    master_dataframe: DataFrame = read_csv(
-        master_file_path, header=None, names=COLUMN_HEADERS, usecols=range(len(COLUMN_HEADERS)))
-    orders_dataframe: DataFrame = read_csv(
-        orders_file_path, header=None, names=COLUMN_HEADERS, usecols=range(len(COLUMN_HEADERS)))
-    return SchoolData(master_dataframe, orders_dataframe)
+def create_dataframe_from_csv(file_path: str) -> DataFrame:
+    return read_csv(file_path, header=None)
 
 
-def drop_blank_columns(school_data: SchoolData):
-    BLANK_COLUMNS = ["_G", "_H", "_S", "_T"]
-    school_data.master_dataframe.drop(BLANK_COLUMNS, axis=1, inplace=True)
-    school_data.orders_dataframe.drop(BLANK_COLUMNS, axis=1, inplace=True)
+def get_column_indices(column_letters: list[str]):
+    return [xl_name_to_col(index) for index in column_letters]
+
+
+def drop_empty_columns(df: DataFrame, empty_columns: list[int]) -> DataFrame:
+    df.drop(columns=empty_columns, inplace=True)
+    df = df.set_axis(range(len(df.columns)), axis=1) # Fix column numbers
+    return df
+
+def set_column_headers(df: DataFrame, column_headers: list[str]) -> DataFrame:
+    # Remove extra columns not in column headers (e.g. extra columns in orders file)
+    df = df.iloc[:, :len(column_headers)]
+
+    # Pad extra columns on the right if not enough
+    df = df.reindex(columns=range(len(column_headers)))
+
+    df.columns = column_headers  # type: ignore[assignment]
+    return df
 
 
 def add_merge_key_column(df: DataFrame):
@@ -65,7 +69,7 @@ def add_merge_key_column(df: DataFrame):
     df.insert(loc=0, column="Merge Key", value=merge_keys)
 
 
-def merge_school_data(school_data: SchoolData) -> DataFrame:
+def merge_school_data(master_df: DataFrame, orders_df: DataFrame) -> DataFrame:
     # jezrael's Merge Solution: https://stackoverflow.com/a/78665521/25681924
     # TODO: Reduce duplication
     # TODO: Take Notes3 from master
@@ -78,17 +82,15 @@ def merge_school_data(school_data: SchoolData) -> DataFrame:
         "No Order PP", "CP", "CP+Act", "CP+Book Pack", "Group Photo", "PP/Sib PP", "25x20", "Cal", "Sib CP", "FMag", "Mini Cal", "Keyring", "Staff Pack", "Notes3"
     ]
 
-    mdf = school_data.master_dataframe
-
     # Group duplicate orders (orders with the same "Merge Key") and sum items ordered
-    odf_sum = school_data.orders_dataframe \
+    sum_orders_df = orders_df \
         .groupby("Merge Key", as_index=False)[COLS_TO_TAKE_FROM_ORDERS] \
         .sum(min_count=1)
 
     merged_dataframe = merge(
-        mdf.loc[:, COLS_TO_TAKE_FROM_MASTER],
-        odf_sum.loc[:, COLS_TO_TAKE_FROM_ORDERS],
-        how="left", left_on=mdf["Merge Key"], right_on=odf_sum["Merge Key"])
+        master_df.loc[:, COLS_TO_TAKE_FROM_MASTER],
+        sum_orders_df.loc[:, COLS_TO_TAKE_FROM_ORDERS],
+        how="left", left_on=master_df["Merge Key"], right_on=sum_orders_df["Merge Key"])
 
     merged_dataframe.rename(columns={"key_0": "Merge Key"}, inplace=True)
     return merged_dataframe
@@ -128,27 +130,35 @@ def output_as_csv(merged_dataframe: DataFrame, unmatched_orders: DataFrame, matc
     show_in_file_manager(SANITIZED_OUTPUT_FOLDER)
 
 
-def main():
+def main() -> None:
     try:
         master_file_path, orders_file_path = get_file_paths()
-        school_data = create_dataframes_from_csvs(master_file_path, orders_file_path)
 
-        drop_blank_columns(school_data)
+        master_df: DataFrame = create_dataframe_from_csv(master_file_path)
+        orders_df: DataFrame = create_dataframe_from_csv(orders_file_path)
 
-        add_merge_key_column(school_data.master_dataframe)
-        add_merge_key_column(school_data.orders_dataframe)
+        EMPTY_COLUMN_LETTERS = ["G", "H", "S", "T"]
+        empty_column_indices: list[int] = get_column_indices(EMPTY_COLUMN_LETTERS)
+        master_df = drop_empty_columns(master_df, empty_column_indices)
+        orders_df = drop_empty_columns(orders_df, empty_column_indices)
 
-        print(school_data.master_dataframe.head())
-        print(school_data.orders_dataframe.head())
+        master_df = set_column_headers(master_df, COLUMN_HEADERS)
+        orders_df = set_column_headers(orders_df, COLUMN_HEADERS)
 
-        merged_dataframe = merge_school_data(school_data)
+        add_merge_key_column(master_df)
+        add_merge_key_column(orders_df)
 
-        unmatched_orders = get_unmatched_orders(school_data.orders_dataframe, merged_dataframe)
-        matched_orders = get_matched_orders(school_data.orders_dataframe, merged_dataframe)
-        duplicate_orders = get_duplicate_orders(school_data.orders_dataframe)
+        print(master_df.head())
+        print(orders_df.head())
+
+        merged_df: DataFrame = merge_school_data(master_df, orders_df)
+
+        unmatched_orders: DataFrame = get_unmatched_orders(orders_df, merged_df)
+        matched_orders: DataFrame = get_matched_orders(orders_df, merged_df)
+        duplicate_orders: DataFrame = get_duplicate_orders(orders_df)
 
         # .stem returns file name without folders and extension
-        output_as_csv(merged_dataframe, unmatched_orders, matched_orders, duplicate_orders,
+        output_as_csv(merged_df, unmatched_orders, matched_orders, duplicate_orders,
                       Path(master_file_path).stem)
 
     except Exception:
