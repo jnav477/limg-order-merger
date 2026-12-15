@@ -2,7 +2,7 @@
 
 
 a = Analysis(
-    ['src/limg_order_merger/app.py'],
+    ['src/limg_order_merger/__main__.py'],
     pathex=[],
     binaries=[],
     datas=[],

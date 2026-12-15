@@ -156,7 +156,3 @@ def main():
         traceback.print_exc()
     finally:
         input("Press ENTER to close.")
-
-
-if __name__ == "__main__":
-    main()

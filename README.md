@@ -8,7 +8,7 @@
 - cd into repo: `cd limg-order-merger`
 - Install dependencies: `uv sync`
 - Run: `uv run limg_order_merger`
-- Build: `uv run pyinstaller --onefile --clean --name limg_order_merger src/limg_order_merger/app.py`
+- Build: `uv run pyinstaller --onefile --clean --name limg_order_merger src/limg_order_merger/__main__.py`
 
 ## Finding/configuring empty columns
 Exporting to a CSV file adds blank columns that are not visible in the web app.
